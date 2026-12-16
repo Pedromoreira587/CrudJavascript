@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Garage Log — CB Twister 250</title>
+  <style>
+    :root { --bg: #0f1115; --card: #181b22; --accent: #dc2626; --text: #f1f5f9; --muted: #94a3b8; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); max-width: 780px; margin: 40px auto; padding: 0 20px; }
+    header { border-left: 4px solid var(--accent); padding-left: 16px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.5px; }
+    p.sub { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .card { background: var(--card); padding: 20px; border-radius: 10px; border: 1px solid #262b36; margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; }
+    input { background: #0f1115; border: 1px solid #334155; color: var(--text); padding: 10px 12px; border-radius: 6px; }
+    input:focus { outline: none; border-color: var(--accent); }
+    button { padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-edit { background: #d97706; color: white; margin-right: 6px; padding: 6px 10px; }
+    .btn-del { background: #334155; color: #f87171; padding: 6px 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #262b36; }
+    th { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Garage Log — Honda CB Twister 250</h1>
+    <p class="sub">Controle preventivo de lubrificação, filtros, elétrica e revisões</p>
+  </header>
+
+  <div class="card">
+    <form id="manutencao-form" class="form-grid">
+      <input type="hidden" id="edit-index">
+      <input type="text" id="servico" placeholder="Serviço (ex: Lubrificação de corrente)" required>
+      <input type="number" id="km" placeholder="Odômetro (km)" required>
+      <input type="date" id="data" required>
+      <button type="submit" class="btn-primary" id="btn-salvar">Registrar</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Serviço / Peça</th>
+          <th>Odômetro</th>
+          <th>Data</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-corpo"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const form = document.getElementById('manutencao-form');
+    const tbody = document.getElementById('tabela-corpo');
+    const btnSalvar = document.getElementById('btn-salvar');
+
+    let registros = JSON.parse(localStorage.getItem('twister_log')) || [
+      { servico: 'Limpeza e lubrificação da relação', km: 28400, data: '2026-11-20' },
+      { servico: 'Inspeção do filtro de ar e chicote seta', km: 28100, data: '2026-11-05' }
+    ];
+
+    function render() {
+      localStorage.setItem('twister_log', JSON.stringify(registros));
+      tbody.innerHTML = registros.map((item, i) => `
+        <tr>
+          <td><strong>${item.servico}</strong></td>
+          <td>${Number(item.km).toLocaleString('pt-BR')} km</td>
+          <td>${item.data.split('-').reverse().join('/')}</td>
+          <td>
+            <button class="btn-edit" onclick="editar(${i})">Editar</button>
+            <button class="btn-del" onclick="remover(${i})">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const novo = {
+        servico: document.getElementById('servico').value.trim(),
+        km: document.getElementById('km').value,
+        data: document.getElementById('data').value
+      };
+      const idx = document.getElementById('edit-index').value;
+
+      if (idx === '') registros.unshift(novo);
+      else {
+        registros[idx] = novo;
+        document.getElementById('edit-index').value = '';
+        btnSalvar.textContent = 'Registrar';
+      }
+      form.reset();
+      render();
+    });
+
+    window.editar = (i) => {
+      document.getElementById('edit-index').value = i;
+      document.getElementById('servico').value = registros[i].servico;
+      document.getElementById('km').value = registros[i].km;
+      document.getElementById('data').value = registros[i].data;
+      btnSalvar.textContent = 'Atualizar';
+    };
+
+    window.remover = (i) => {
+      registros.splice(i, 1);
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
